@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SnapMark — Screenshot Editor &amp; Annotator Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1020;color:#eef2ff}
+a{color:#7dd3fc}.hero{padding:34px 20px 18px;text-align:center;background:radial-gradient(900px 420px at 50% -10%,#7c3aed66,transparent),radial-gradient(700px 380px at 85% 0,#0ea5e955,transparent)}
+.hero h1{font-size:clamp(30px,5vw,52px);margin:6px 0;background:linear-gradient(90deg,#fff,#c4b5fd,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#b8c2e0;max-width:760px;margin:8px auto}.badge{display:inline-block;padding:5px 12px;border:1px solid #ffffff33;border-radius:999px;background:#ffffff14;font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px}.grid{display:grid;grid-template-columns:250px 1fr;gap:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#ffffff12,#ffffff08);border:1px solid #ffffff22;border-radius:18px;padding:16px;box-shadow:0 18px 50px #0008}
+button,.btn{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border:0;border-radius:11px;padding:9px 13px;cursor:pointer;font-weight:650;margin:3px}
+button.alt{background:#ffffff1c;border:1px solid #ffffff2e}button.on{outline:2px solid #fbbf24}button:hover{filter:brightness(1.15)}
+input,select,textarea{background:#0f1730;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px;width:100%;margin:4px 0 10px}
+label{font-size:13px;color:#c7d2fe}.tools button{width:calc(50% - 8px);text-align:left}.stage{overflow:auto;background:repeating-conic-gradient(#1e293b 0 25%,#16213c 0 50%) 0 0/22px 22px;border-radius:14px;padding:14px;text-align:center}
+canvas#cv{background:#fff;border-radius:8px;max-width:100%;touch-action:none;cursor:crosshair;box-shadow:0 12px 40px #000a}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.muted{color:#a5b4d4;font-size:13px}.ok{color:#6ee7b7}.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
+.price b{font-size:28px}.toast{position:fixed;right:16px;bottom:16px;background:#111c38;border:1px solid #ffffff33;padding:12px 16px;border-radius:12px;display:none;max-width:90vw;z-index:9}
+ul{padding-left:18px;color:#cbd5f5}footer{text-align:center;color:#8fa0c4;padding:26px}
+</style></head><body>
+<header class="hero"><span class="badge">✦ Interactive browser demo · No upload needed</span>
+<h1>📸 SnapMark Screenshot Editor</h1><p>Annotate, redact, crop, and export screenshots entirely in your browser. In this demo, saved projects and share links are simulated in your browser storage — the full PHP app stores them privately on your server.</p></header>
+<main class="wrap"><div class="grid">
+<aside class="card"><h3>🧰 Tools</h3><div class="tools" id="tools"></div>
+<label>Color<input type="color" id="color" value="#e03131"></label>
+<label>Stroke width <span id="wv">4</span>px<input type="range" id="width" min="1" max="18" value="4"></label>
+<label>Text for text tool<input id="textVal" value="Look here!"></label>
+<label>Blank canvas preset<select id="preset"><option value="960x600">960 × 600</option><option value="1280x720">1280 × 720</option><option value="1080x1080">1080 × 1080</option><option value="800x600">800 × 600</option></select></label>
+<button class="alt" id="blank">New blank canvas</button>
+<button class="alt" id="sample">Load sample screenshot</button>
+<label>Upload image<input type="file" id="file" accept="image/*"></label>
+<p class="muted">Tip: drag &amp; drop an image onto the canvas, or paste with Ctrl+V. Blur and pixelate really destroy the pixels in the export.</p></aside>
+<section class="card">
+<div class="row"><button class="alt" id="undo">↩ Undo</button><button class="alt" id="redo">↪ Redo</button>
+<button class="alt" id="zoomOut">− Zoom</button><span id="zoomLabel">100%</span><button class="alt" id="zoomIn">+ Zoom</button><button class="alt" id="fit">Fit</button>
+<button class="alt" id="clear">Clear annotations</button><span class="muted" id="status">Sample loaded — pick a tool and draw.</span></div>
+<div class="stage" id="stage"><canvas id="cv" width="960" height="600"></canvas></div>
+<div class="row" style="margin-top:10px"><button id="dlPng">⬇ Download PNG</button><button id="dlJpg">⬇ Download JPEG</button>
+<button class="alt" id="copyImg">Copy image</button>
+<input id="projTitle" placeholder="Project title" style="width:190px" value="My annotated screenshot">
+<button class="alt" id="saveProj">Save project (demo)</button><button class="alt" id="share">Create share link (demo)</button></div>
+<div id="projects"></div><p class="muted" id="shareOut"></p>
+</section></div>
+<section class="price">
+<div class="card"><h3>Free (sample)</h3><b>₹0</b>/month<ul><li>Full guest editor</li><li>20 saved projects</li></ul></div>
+<div class="card"><h3>Pro (sample)</h3><b>₹199</b>/month<ul><li>500 saved projects</li><li>Share links with expiry</li></ul></div>
+<div class="card"><h3>Team (sample)</h3><b>₹599</b>/month<ul><li>5,000 saved projects</li><li>Admin moderation</li></ul></div>
+</section><p class="muted">Sample pricing — no payment gateway is connected in the full app yet; an admin assigns plans.</p>
+<div id="selftest" class="muted"></div></main>
+<footer>Built by Shubham Bagde · Demo data stays in your browser</footer><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+let base=document.createElement('canvas'),shapes=[],redoStack=[],tool='arrow',drag=null,stepN=1,zoom=1;
+const TOOLS=[['select','↖ Select/move'],['crop','✂ Crop'],['arrow','➜ Arrow'],['line','╱ Line'],['rect','▭ Rectangle'],['ellipse','◯ Ellipse'],['pen','✎ Pen'],['highlighter','🖍 Highlighter'],['text','T Text'],['blur','🌫 Blur redact'],['pixelate','▦ Pixelate'],['step','① Step marker']];
+TOOLS.forEach(([k,l])=>{const b=document.createElement('button');b.className='alt'+(k===tool?' on':'');b.textContent=l;b.dataset.tool=k;b.onclick=()=>{tool=k;document.querySelectorAll('#tools button').forEach(x=>x.classList.toggle('on',x.dataset.tool===k));status(l+' selected')};$('tools').appendChild(b)});
+function status(s){$('status').textContent=s}function toast(s){const t=$('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+function sample(){base.width=960;base.height=600;const c=base.getContext('2d');const g=c.createLinearGradient(0,0,960,600);g.addColorStop(0,'#e0e7ff');g.addColorStop(1,'#fef3c7');c.fillStyle=g;c.fillRect(0,0,960,600);
+c.fillStyle='#1e293b';c.fillRect(0,0,960,64);c.fillStyle='#fff';c.font='bold 26px system-ui';c.fillText('My App — Dashboard',28,42);
+c.fillStyle='#fff';[[40,100,270,150],[350,100,270,150],[660,100,260,150],[40,290,880,240]].forEach(r=>{c.beginPath();c.roundRect(...r,16);c.fill()});
+c.fillStyle='#111827';c.font='bold 22px system-ui';c.fillText('Revenue',64,140);c.fillText('Users',374,140);c.fillText('Orders',684,140);c.font='bold 40px system-ui';c.fillStyle='#2563eb';c.fillText('₹1,24,500',64,200);c.fillText('8,412',374,200);c.fillText('1,206',684,200);
+c.fillStyle='#111827';c.font='bold 22px system-ui';c.fillText('Account details (redact me!)',64,335);c.font='20px system-ui';c.fillText('Card: 4111 1111 1111 1111   OTP: 482910',64,385);c.fillText('Email: sample@example.com',64,430);
+shapes=[];redoStack=[];stepN=1;syncSize();render();status('Sample screenshot loaded. Try Pixelate over the card number.')}
+function syncSize(){cv.width=base.width;cv.height=base.height;applyZoom()}
+function applyZoom(){cv.style.width=(base.width*zoom)+'px';$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
+function drawShape(c,s){c.strokeStyle=s.color;c.fillStyle=s.color;c.lineWidth=s.w;c.lineCap='round';c.lineJoin='round';
+ if(s.t==='line'||s.t==='arrow'){c.beginPath();c.moveTo(s.x1,s.y1);c.lineTo(s.x2,s.y2);c.stroke();
+  if(s.t==='arrow'){const a=Math.atan2(s.y2-s.y1,s.x2-s.x1),L=16+s.w*2;c.beginPath();c.moveTo(s.x2,s.y2);c.lineTo(s.x2-L*Math.cos(a-.45),s.y2-L*Math.sin(a-.45));c.lineTo(s.x2-L*Math.cos(a+.45),s.y2-L*Math.sin(a+.45));c.closePath();c.fill()}}
+ else if(s.t==='rect'){c.strokeRect(s.x1,s.y1,s.x2-s.x1,s.y2-s.y1)}
+ else if(s.t==='ellipse'){c.beginPath();c.ellipse((s.x1+s.x2)/2,(s.y1+s.y2)/2,Math.abs(s.x2-s.x1)/2,Math.abs(s.y2-s.y1)/2,0,0,7);c.stroke()}
+ else if(s.t==='pen'||s.t==='highlighter'){c.globalAlpha=s.t==='highlighter'?.35:1;c.lineWidth=s.t==='highlighter'?s.w*5:s.w;c.beginPath();s.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();c.globalAlpha=1}
+ else if(s.t==='text'){c.font='bold '+(18+s.w*3)+'px system-ui';const w=c.measureText(s.text).width;c.beginPath();c.roundRect(s.x1-8,s.y1-30,w+16,42,10);c.fillStyle=s.color;c.fill();c.fillStyle='#fff';c.fillText(s.text,s.x1,s.y1)}
+ else if(s.t==='step'){c.beginPath();c.arc(s.x1,s.y1,17,0,7);c.fill();c.fillStyle='#fff';c.font='bold 18px system-ui';c.textAlign='center';c.fillText(s.n,s.x1,s.y1+6);c.textAlign='left'}
+ else if(s.t==='blur'||s.t==='pixelate'){redact(c,s)}}
+function redact(c,s){const x=Math.max(0,Math.min(s.x1,s.x2)),y=Math.max(0,Math.min(s.y1,s.y2)),w=Math.min(base.width-x,Math.abs(s.x2-s.x1)),h=Math.min(base.height-y,Math.abs(s.y2-s.y1));if(w<4||h<4)return;
+ const tmp=document.createElement('canvas');const scale=s.t==='pixelate'?Math.max(2,Math.floor(w/14)):Math.max(2,Math.floor(w/30));
+ tmp.width=Math.max(1,Math.floor(w/scale));tmp.height=Math.max(1,Math.floor(h/scale));
+ tmp.getContext('2d').drawImage(base,x,y,w,h,0,0,tmp.width,tmp.height);
+ c.save();c.imageSmoothingEnabled=s.t==='blur';c.drawImage(tmp,x,y,w,h);c.restore()}
+function render(preview){ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(base,0,0);shapes.forEach(s=>drawShape(ctx,s));if(preview)drawShape(ctx,preview);
+ if(preview&&preview.t==='crop'){ctx.save();ctx.strokeStyle='#fbbf24';ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeRect(preview.x1,preview.y1,preview.x2-preview.x1,preview.y2-preview.y1);ctx.restore()}}
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);
+ if(tool==='text'){push({t:'text',x1:x,y1:y,text:$('textVal').value||'Text',color:$('color').value,w:+$('width').value});return}
+ if(tool==='step'){push({t:'step',x1:x,y1:y,n:stepN++,color:$('color').value,w:+$('width').value});return}
+ if(tool==='select'){drag={move:[...shapes].reverse().find(s=>Math.abs((s.x1||0)-x)<90&&Math.abs((s.y1||0)-y)<90),lx:x,ly:y};return}
+ drag={t:tool,x1:x,y1:y,x2:x,y2:y,color:$('color').value,w:+$('width').value,pts:[[x,y]]}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pos(e);
+ if(drag.move){const dx=x-drag.lx,dy=y-drag.ly;drag.lx=x;drag.ly=y;const s=drag.move;['x1','x2'].forEach(k=>{if(s[k]!=null)s[k]+=dx});['y1','y2'].forEach(k=>{if(s[k]!=null)s[k]+=dy});if(s.pts)s.pts=s.pts.map(p=>[p[0]+dx,p[1]+dy]);render();return}
+ drag.x2=x;drag.y2=y;if(drag.pts)drag.pts.push([x,y]);render(drag)});
+cv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
+ if(d.move){status('Annotation moved');return}
+ if(d.t==='crop'){cropTo(d);return}
+ if(Math.abs(d.x2-d.x1)+Math.abs(d.y2-d.y1)<3&&(d.t!=='pen'&&d.t!=='highlighter')){render();return}
+ push(d);status(d.t+' added ('+shapes.length+' annotations)')});
+function push(s){shapes.push(s);redoStack=[];render()}
+function cropTo(d){const x=Math.max(0,Math.min(d.x1,d.x2)),y=Math.max(0,Math.min(d.y1,d.y2)),w=Math.abs(d.x2-d.x1),h=Math.abs(d.y2-d.y1);
+ if(w<20||h<20){render();toast('Drag a larger crop area');return}
+ const nb=document.createElement('canvas');nb.width=w;nb.height=h;nb.getContext('2d').drawImage(base,x,y,w,h,0,0,w,h);base=nb;
+ shapes=shapes.map(s=>{const c={...s};['x1','x2'].forEach(k=>{if(c[k]!=null)c[k]-=x});['y1','y2'].forEach(k=>{if(c[k]!=null)c[k]-=y});if(c.pts)c.pts=c.pts.map(p=>[p[0]-x,p[1]-y]);return c});
+ syncSize();render();status('Cropped to '+Math.round(w)+'×'+Math.round(h))}
+$('undo').onclick=()=>{if(shapes.length){redoStack.push(shapes.pop());render();status('Undone')}};
+$('redo').onclick=()=>{if(redoStack.length){shapes.push(redoStack.pop());render();status('Redone')}};
+$('clear').onclick=()=>{shapes=[];stepN=1;render();status('Annotations cleared')};
+$('width').oninput=e=>$('wv').textContent=e.target.value;
+$('zoomIn').onclick=()=>{zoom=Math.min(2.5,zoom+.15);applyZoom()};$('zoomOut').onclick=()=>{zoom=Math.max(.25,zoom-.15);applyZoom()};
+$('fit').onclick=()=>{zoom=Math.min(1,($('stage').clientWidth-30)/base.width);applyZoom()};
+$('blank').onclick=()=>{const[w,h]=$('preset').value.split('x').map(Number);base=document.createElement('canvas');base.width=w;base.height=h;const c=base.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,w,h);c.fillStyle='#94a3b8';c.font='24px system-ui';c.fillText('Blank canvas — annotate away',30,50);shapes=[];syncSize();render();status('Blank '+w+'×'+h+' canvas')};
+$('sample').onclick=sample;
+function loadFile(f){if(!f||!f.type.startsWith('image/')){toast('Please choose an image file');return}const img=new Image();img.onload=()=>{base=document.createElement('canvas');base.width=img.naturalWidth;base.height=img.naturalHeight;base.getContext('2d').drawImage(img,0,0);shapes=[];syncSize();$('fit').click();render();status('Loaded '+f.name+' ('+base.width+'×'+base.height+') — nothing was uploaded')};img.src=URL.createObjectURL(f)}
+$('file').onchange=e=>loadFile(e.target.files[0]);
+$('stage').addEventListener('dragover',e=>e.preventDefault());$('stage').addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData||{}).files||[]][0];if(f)loadFile(f)});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('undo').click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('dlPng').click()}});
+function download(type,name){render();const a=document.createElement('a');a.href=cv.toDataURL(type,.92);a.download=name;a.click();toast('Downloaded '+name)}
+$('dlPng').onclick=()=>download('image/png','snapmark-annotated.png');$('dlJpg').onclick=()=>download('image/jpeg','snapmark-annotated.jpg');
+$('copyImg').onclick=async()=>{try{render();const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Image copied to clipboard')}catch(err){toast('Clipboard image copy is not available in this browser — use Download PNG')}};
+function projects(){try{return JSON.parse(localStorage.getItem('snapmark-demo-projects')||'[]')}catch(e){return[]}}
+function listProjects(){const ps=projects();$('projects').innerHTML=ps.length?'<h4>Saved projects (demo, this browser)</h4>'+ps.map((p,i)=>'<div class="row"><span>'+p.title.replace(/</g,'&lt;')+' · '+p.when+'</span><button class="alt" data-load="'+i+'">Re-edit</button><button class="alt" data-del="'+i+'">Delete</button></div>').join(''):'';
+ document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{const p=projects()[+b.dataset.load];const img=new Image();img.onload=()=>{base=document.createElement('canvas');base.width=img.naturalWidth;base.height=img.naturalHeight;base.getContext('2d').drawImage(img,0,0);shapes=p.shapes||[];syncSize();render();status('Project restored for re-editing')};img.src=p.base});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const ps=projects();ps.splice(+b.dataset.del,1);localStorage.setItem('snapmark-demo-projects',JSON.stringify(ps));listProjects();toast('Project deleted')})}
+$('saveProj').onclick=()=>{const ps=projects();ps.unshift({title:$('projTitle').value||'Untitled',when:new Date().toLocaleString(),base:base.toDataURL('image/png'),shapes});try{localStorage.setItem('snapmark-demo-projects',JSON.stringify(ps.slice(0,10)));listProjects();toast('Saved in this browser (demo simulation of account storage)')}catch(e){toast('Image too large for browser demo storage — download it instead')}};
+$('share').onclick=async()=>{const token=[...crypto.getRandomValues(new Uint8Array(9))].map(b=>b.toString(16).padStart(2,'0')).join('');const link=location.href.split('#')[0]+'#share-demo-'+token;
+ $('shareOut').innerHTML='Demo share link (simulated — in the full app this opens the exported image with expiry/revoke): <a href="'+link+'">'+link+'</a>';
+ try{await navigator.clipboard.writeText(link);toast('Share link copied')}catch(e){toast('Share link created below')}};
+sample();listProjects();$('fit').click();
+if(location.search.includes('selftest')){const out=[];const assert=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
+ push({t:'arrow',x1:80,y1:420,x2:300,y2:385,color:'#e03131',w:5});push({t:'pixelate',x1:60,y1:355,x2:560,y2:405,color:'#000',w:4});
+ push({t:'step',x1:120,y1:140,n:stepN++,color:'#2563eb',w:4});push({t:'text',x1:660,y1:330,text:'Check this',color:'#7c3aed',w:4});
+ assert('annotations added',shapes.length===4);$('undo').click();assert('undo works',shapes.length===3);$('redo').click();assert('redo works',shapes.length===4);
+ assert('png export data',cv.toDataURL('image/png').startsWith('data:image/png'));$('saveProj').click();assert('project saved',projects().length>=1);
+ document.title='SELFTEST '+(out.every(s=>s.startsWith('PASS'))?'PASS':'FAIL');$('selftest').textContent='SELFTEST '+out.join(' | ')}
+</script></body></html>

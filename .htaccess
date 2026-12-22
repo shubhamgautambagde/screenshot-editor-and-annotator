@@ -1,0 +1,6 @@
+RewriteEngine On
+RewriteRule ^(app|config|database|scripts|storage|tests)(/|$) - [F,L]
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteRule ^(.*)$ public/$1 [L]
+<FilesMatch "^(\.env|config\.php)$">Require all denied</FilesMatch>
+Options -Indexes
